@@ -1,0 +1,75 @@
+name: CodeMemory Guard
+
+# Push-mode integration (critique reframe): instead of waiting to be asked,
+# CodeMemory inspects every pull request and warns when the change touches code
+# that carries active decisions — turning "ask your codebase" into "your
+# codebase asks you."
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # CodeMemory needs history to mine decisions
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CodeMemory
+        run: pip install codememory
+
+      - name: Build the index
+        run: codememory init
+
+      - name: Check the PR's blast radius
+        id: check
+        run: |
+          # Compare the PR branch against its base; capture the report.
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          codememory check --ref "origin/${{ github.base_ref }}" > cm_report.txt || true
+          {
+            echo "report<<EOF"
+            cat cm_report.txt
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Comment on the PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const report = `${{ steps.check.outputs.report }}`.trim();
+            if (!report || report.includes('No recorded decisions')) return;
+            const body = [
+              '### 🧠 CodeMemory Guard',
+              '',
+              'This change touches code that carries recorded decisions.',
+              'Confirm the original reasoning still holds before merging:',
+              '',
+              '```',
+              report,
+              '```',
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
+
+      # Optional gate: fail the check when high-risk reasoning is in the blast
+      # radius. Enable by removing `continue-on-error`.
+      - name: Enforce (optional)
+        continue-on-error: true
+        run: codememory check --ref "origin/${{ github.base_ref }}" --strict

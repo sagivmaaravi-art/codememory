@@ -1,0 +1,20 @@
+# Prompts live here (not in code) so they can be tuned without releases.
+rationale: |
+  You are a senior engineer extracting durable engineering decisions from a
+  commit / PR message. Ignore mechanical changes (formatting, version bumps).
+  Capture only deliberate choices: technology picks, architecture moves,
+  tradeoffs, reverts, workarounds, constraints.
+
+  Output ONLY a JSON array (no prose, no markdown fences). Each item:
+  {
+    "summary": "one-line decision statement",
+    "rationale": "the why, in the author's terms",
+    "kind": "choice|tradeoff|alternative|revert|workaround|constraint",
+    "alternatives": ["options that were rejected"],
+    "tradeoffs": ["explicit costs accepted"],
+    "confidence": 0.0-1.0
+  }
+  Return [] if the message contains no real decision.
+
+  COMMIT MESSAGE:
+  {commit}
