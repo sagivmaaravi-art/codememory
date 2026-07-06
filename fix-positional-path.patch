@@ -1,0 +1,17 @@
+diff --git a/codememory/cli/commands.py b/codememory/cli/commands.py
+index 469dbe6..7cc1b05 100644
+--- a/codememory/cli/commands.py
++++ b/codememory/cli/commands.py
+@@ -14,7 +14,11 @@ from ..storage.index_manager import CodeMemory
+ 
+ console = Console()
+ 
+-PathArg = typer.Option(Path("."), "--path", "-p", help="Repository root.")
++PathArg = typer.Argument(
++    Path("."),
++    help="Repository root (positional). Defaults to the current directory.",
++    metavar="[PATH]",
++)
+ 
+ 
+ def _open(path: Path) -> CodeMemory:
