@@ -14,7 +14,11 @@ from ..storage.index_manager import CodeMemory
 
 console = Console()
 
-PathArg = typer.Option(Path("."), "--path", "-p", help="Repository root.")
+PathArg = typer.Argument(
+    Path("."),
+    help="Repository root (positional). Defaults to the current directory.",
+    metavar="[PATH]",
+)
 
 
 def _open(path: Path) -> CodeMemory:
